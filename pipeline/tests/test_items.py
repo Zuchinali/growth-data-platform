@@ -75,19 +75,13 @@ def test_clean_order_reviews_keeps_latest_review_per_order(spark) -> None:
 
 def test_clean_products_fixes_olist_column_typos(spark) -> None:
     rows = [("prod-1", None, "42", "300", "2", "500", "20", "10", "15")]
-    cols = [
-        "product_id",
-        "product_category_name",
-        "product_name_lenght",
-        "product_description_lenght",
-        "product_photos_qty",
-        "product_weight_g",
-        "product_length_cm",
-        "product_height_cm",
-        "product_width_cm",
-    ]
+    schema = (
+        "product_id STRING, product_category_name STRING, product_name_lenght STRING, "
+        "product_description_lenght STRING, product_photos_qty STRING, product_weight_g STRING, "
+        "product_length_cm STRING, product_height_cm STRING, product_width_cm STRING"
+    )
 
-    result = clean_products(spark.createDataFrame(rows, cols)).collect()
+    result = clean_products(spark.createDataFrame(rows, schema=schema)).collect()
     assert result[0]["product_category_name"] == "unknown"
     assert result[0]["product_name_length"] == 42
     assert result[0]["product_description_length"] == 300
