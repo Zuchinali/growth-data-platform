@@ -1,5 +1,9 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "ifood-growth-data-platform"
+name = "growth-data-platform"
 version = "0.1.0"
 description = "Portfólio ponta a ponta de BI & Engenharia de Dados para Growth no Databricks (Olist)"
 requires-python = ">=3.10"
@@ -15,14 +19,20 @@ dev = [
     "ruff>=0.6.0",
 ]
 
+[tool.setuptools.packages.find]
+where = ["pipeline/src"]
+
 [tool.pytest.ini_options]
 pythonpath = ["pipeline/src", "pipeline/scripts"]
 testpaths = ["pipeline/tests"]
 addopts = "-v"
 
 [tool.ruff]
-line-length = 100
+line-length = 115
 target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"pipeline/src/lakeflow/silver_cleaning.py" = ["E402"]

@@ -20,10 +20,10 @@ from __future__ import annotations
 import argparse
 import csv
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Iterable
 
 DEFAULT_RAW_DIR = Path("data/raw")
 DEFAULT_OUT_DIR = Path("data/batches")

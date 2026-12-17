@@ -7,7 +7,7 @@ import pytest
 
 @pytest.fixture(scope="session")
 def spark():
-    pyspark = pytest.importorskip("pyspark", reason="PySpark não instalado neste ambiente local")
+    pytest.importorskip("pyspark", reason="PySpark não instalado neste ambiente local")
     from pyspark.sql import SparkSession
 
     try:
