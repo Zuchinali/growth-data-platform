@@ -1,0 +1,89 @@
+contract_version: "1.0.0"
+dataset:
+  catalog: workspace
+  schema: olist_gold
+  table: gld_growth_kpis_daily
+  layer: gold
+  grain: order_date
+  description: >
+    Tabela oficial de KPIs diários de Growth. Exclui pedidos com order_status em
+    ('canceled', 'unavailable') para refletir GMV e volume operacionais reais.
+    Fonte única de verdade para Dashboards e para o dicionário de métricas do Agente de IA.
+
+ownership:
+  team: "BI & Inovação Growth"
+  owner: "Gustavo Zuchinali"
+  consumers:
+    - "Dashboard Olist Growth KPIs (AI/BI)"
+    - "Agente Analítico de Growth (Projeto 2)"
+    - "Ritual de Performance de Growth (Projeto 3)"
+
+sla:
+  schedule: "Diário às 07:00 BRT (Lakeflow Job olist_growth_daily_job)"
+  freshness_max_hours: 24
+  min_expected_daily_orders: 50
+
+schema:
+  - name: order_date
+    type: date
+    nullable: false
+    primary_key: true
+    description: "Dia da compra (order_purchase_date)"
+  - name: orders_count
+    type: bigint
+    nullable: false
+    formula: "COUNT(DISTINCT order_id)"
+    description: "Total de pedidos válidos no dia"
+  - name: active_customers
+    type: bigint
+    nullable: false
+    formula: "COUNT(DISTINCT customer_unique_id)"
+    description: "Clientes únicos com pelo menos 1 pedido válido no dia"
+  - name: gmv_brl
+    type: double
+    nullable: false
+    formula: "ROUND(SUM(gmv_brl), 2)"
+    description: "Gross Merchandise Value diário em BRL (soma de price, sem frete)"
+  - name: freight_brl
+    type: double
+    nullable: false
+    formula: "ROUND(SUM(freight_brl), 2)"
+    description: "Total de frete dos pedidos válidos no dia em BRL"
+  - name: avg_ticket_brl
+    type: double
+    nullable: true
+    formula: "ROUND(SUM(gmv_brl) / NULLIF(COUNT(DISTINCT order_id), 0), 2)"
+    description: "Ticket médio diário em BRL (GMV / pedidos)"
+  - name: delivered_orders_count
+    type: bigint
+    nullable: false
+    formula: "SUM(CASE WHEN is_delivered THEN 1 ELSE 0 END)"
+    description: "Quantidade de pedidos do dia já entregues ao cliente"
+  - name: delayed_orders_count
+    type: bigint
+    nullable: false
+    formula: "SUM(CASE WHEN is_delayed THEN 1 ELSE 0 END)"
+    description: "Quantidade de pedidos entregues após a data estimada"
+  - name: delay_rate
+    type: double
+    nullable: true
+    formula: "ROUND(delayed_orders_count / NULLIF(delivered_orders_count, 0), 4)"
+    description: "Taxa de atraso sobre pedidos entregues (0.0000 a 1.0000)"
+  - name: avg_delivery_days
+    type: double
+    nullable: true
+    formula: "ROUND(AVG(delivery_days), 2)"
+    description: "Prazo médio de entrega em dias corridos"
+  - name: avg_review_score
+    type: double
+    nullable: true
+    formula: "ROUND(AVG(review_score), 2)"
+    description: "Nota média de avaliação dos pedidos do dia (1 a 5)"
+
+quality_rules:
+  - name: daily_volume_threshold
+    check: "orders_count >= 50 no dia mais recente"
+    enforced_by: "pipeline/jobs/extra_dq_checks.py"
+  - name: gmv_matches_fct_orders
+    check: "SUM(gmv_brl) = SUM(fct_orders.gmv_brl) para pedidos válidos"
+    enforced_by: "pipeline/jobs/extra_dq_checks.py"

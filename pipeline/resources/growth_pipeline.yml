@@ -1,0 +1,16 @@
+resources:
+  pipelines:
+    olist_growth_pipeline:
+      name: "[${bundle.target}] olist_growth_pipeline"
+      serverless: true
+      catalog: ${var.catalog}
+      schema: olist_bronze
+      continuous: false
+      channel: CURRENT
+      libraries:
+        - file:
+            path: ../src/lakeflow/bronze_ingestion.py
+        - file:
+            path: ../src/lakeflow/silver_cleaning.py
+        - file:
+            path: ../src/lakeflow/gold_modeling.sql

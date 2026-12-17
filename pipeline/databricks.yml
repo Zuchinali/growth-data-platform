@@ -1,0 +1,30 @@
+bundle:
+  name: olist-growth-pipeline
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: "Catálogo Unity Catalog alvo"
+    default: workspace
+  notification_email:
+    description: "E-mail para alertas de falha no Lakeflow Job"
+    default: "alerts@example.com"
+  schedule_pause_status:
+    description: "Status da agenda diária do Job (PAUSED em dev, UNPAUSED em prod)"
+    default: PAUSED
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: workspace
+      schedule_pause_status: PAUSED
+
+  prod:
+    mode: production
+    variables:
+      catalog: workspace
+      schedule_pause_status: UNPAUSED

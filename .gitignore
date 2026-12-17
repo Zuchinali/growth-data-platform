@@ -1,0 +1,28 @@
+# Ambientes Python e caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Dados brutos da Olist (grandes demais para o Git)
+data/
+*.csv
+*.parquet
+
+# Databricks CLI / Asset Bundles / segredos locais
+.databricks/
+.databrickscfg
+.env
+.env.*
+!.env.example
+
+# IDE e Sistema Operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

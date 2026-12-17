@@ -1,0 +1,55 @@
+resources:
+  jobs:
+    olist_growth_daily_job:
+      name: "[${bundle.target}] olist_growth_daily_job"
+      max_concurrent_runs: 1
+
+      schedule:
+        quartz_cron_expression: "0 0 11 * * ?"
+        timezone_id: "America/Sao_Paulo"
+        pause_status: ${var.schedule_pause_status}
+
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+
+      tasks:
+        - task_key: validate_landing_batch
+          spark_python_task:
+            python_file: ../jobs/validate_landing_batch.py
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 30000
+          timeout_seconds: 300
+
+        - task_key: run_lakeflow_pipeline
+          depends_on:
+            - task_key: validate_landing_batch
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.olist_growth_pipeline.id}
+            full_refresh: false
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 900
+
+        - task_key: extra_dq_checks
+          depends_on:
+            - task_key: run_lakeflow_pipeline
+          spark_python_task:
+            python_file: ../jobs/extra_dq_checks.py
+          environment_key: default
+          # Retries = 0: falha de qualidade de dados é determinística e deve alertar imediatamente
+          max_retries: 0
+          timeout_seconds: 300
+
+        # Opcional (requer ID de um AI/BI Dashboard existente no workspace):
+        # - task_key: refresh_growth_dashboard
+        #   depends_on:
+        #     - task_key: extra_dq_checks
+        #   dashboard_task:
+        #     dashboard_id: "<SEU_DASHBOARD_ID>"

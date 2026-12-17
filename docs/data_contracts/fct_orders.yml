@@ -1,0 +1,109 @@
+contract_version: "1.0.0"
+dataset:
+  catalog: workspace
+  schema: olist_gold
+  table: fct_orders
+  layer: gold
+  grain: order_id
+  description: >
+    Fato oficial de pedidos no grão de order_id, consolidando itens (GMV e frete),
+    pagamentos, cliente único, vendedor principal, prazos de entrega e avaliação.
+    Pré-agregada por CTE para prevenir join fan-out.
+
+ownership:
+  team: "BI & Inovação Growth"
+  owner: "Gustavo Zuchinali"
+  consumers:
+    - "Dashboard Olist Growth KPIs (AI/BI)"
+    - "Agente Analítico de Growth (Projeto 2)"
+    - "Ritual de Performance de Growth (Projeto 3)"
+
+sla:
+  schedule: "Diário às 07:00 BRT (Lakeflow Job olist_growth_daily_job)"
+  freshness_max_hours: 24
+  availability_policy: >
+    Circuit Breaker ativo: em caso de falha em extra_dq_checks ou expectation crítica,
+    a tabela mantém a última versão íntegra até a recuperação.
+
+schema:
+  - name: order_id
+    type: string
+    nullable: false
+    primary_key: true
+    description: "Identificador único do pedido"
+  - name: order_purchase_date
+    type: date
+    nullable: false
+    description: "Data da compra (derivada de order_purchase_timestamp)"
+  - name: order_purchase_timestamp
+    type: timestamp
+    nullable: false
+    description: "Data e hora exata da compra"
+  - name: order_status
+    type: string
+    nullable: false
+    description: "Status padronizado em minúsculas (delivered, shipped, canceled, etc.)"
+  - name: customer_unique_id
+    type: string
+    nullable: true
+    description: "Identificador real do cliente (persiste entre compras recorrentes)"
+  - name: customer_state
+    type: string
+    nullable: true
+    description: "UF do cliente em maiúsculas (2 letras, ex: SP, RJ)"
+  - name: customer_city
+    type: string
+    nullable: true
+    description: "Cidade do cliente em minúsculas"
+  - name: primary_seller_id
+    type: string
+    nullable: true
+    description: "Vendedor do item de maior valor no pedido (MAX_BY(seller_id, price))"
+  - name: primary_payment_type
+    type: string
+    nullable: true
+    description: "Meio de pagamento de maior valor no pedido"
+  - name: max_installments
+    type: int
+    nullable: true
+    description: "Maior número de parcelas utilizado no pedido"
+  - name: items_count
+    type: bigint
+    nullable: false
+    description: "Quantidade total de itens no pedido"
+  - name: gmv_brl
+    type: double
+    nullable: false
+    description: "Soma dos preços dos itens do pedido em BRL (exclui frete)"
+  - name: freight_brl
+    type: double
+    nullable: false
+    description: "Soma dos valores de frete do pedido em BRL"
+  - name: total_payment_brl
+    type: double
+    nullable: false
+    description: "Soma dos pagamentos registrados para o pedido em BRL"
+  - name: is_delivered
+    type: boolean
+    nullable: false
+    description: "TRUE quando order_delivered_customer_date não é nulo"
+  - name: is_delayed
+    type: boolean
+    nullable: false
+    description: "TRUE quando entregue após order_estimated_delivery_date"
+  - name: delivery_days
+    type: int
+    nullable: true
+    description: "Dias corridos entre a compra e a entrega ao cliente"
+  - name: review_score
+    type: int
+    nullable: true
+    description: "Nota da avaliação mais recente do pedido (escala 1 a 5)"
+
+quality_rules:
+  - name: unique_order_id
+    check: "COUNT(*) = COUNT(DISTINCT order_id)"
+    enforced_by: "pipeline/jobs/extra_dq_checks.py"
+  - name: gmv_reconciliation
+    check: "ABS(SUM(gmv_brl) - SUM(slv_order_items.price)) <= 0.05 (excluindo canceled/unavailable)"
+    enforced_by: "pipeline/jobs/extra_dq_checks.py"
